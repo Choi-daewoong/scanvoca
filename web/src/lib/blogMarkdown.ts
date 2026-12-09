@@ -270,7 +270,7 @@ interface LexToken {
 
 const LEXER_OPTIONS = { gfm: true, breaks: false, pedantic: false } as const;
 
-const VIDEO_ONLY_RE = /^<video[\s>][\s\S]*<\/video>$/i;
+const VIDEO_ONLY_RE = /^<(video|iframe)[\s>][\s\S]*<\/\1>$/i;
 const DETAILS_OPEN_RE = /^<details[\s>]/i;
 const DETAILS_CLOSE_RE = /<\/details>/i;
 

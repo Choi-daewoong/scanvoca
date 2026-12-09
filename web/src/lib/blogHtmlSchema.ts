@@ -10,14 +10,20 @@ import type { Schema } from 'hast-util-sanitize';
  * 빠져있던 것처럼 각자 따로 관리하면 드리프트가 생긴다).
  *
  * video/source/track: 일상회화 클립 임베드용.
+ * iframe: 유튜브 회화 영상 임베드용 (youtube-nocookie 주소만).
  * u: 수능 기출 지문의 밑줄 친 선택지 인용용 (속성 없는 순수 스타일 태그라 XSS 표면 없음).
  */
 export const blogHtmlSchema: Schema = {
   ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames ?? []), 'video', 'source', 'track', 'u'],
+  tagNames: [...(defaultSchema.tagNames ?? []), 'video', 'source', 'track', 'u', 'iframe'],
   attributes: {
     ...defaultSchema.attributes,
     video: ['src', 'controls', 'poster', 'width', 'height', 'preload', 'muted', 'playsInline'],
+    // 유튜브 임베드만 허용 — 다른 주소의 src는 제거되고, srcdoc 등은 목록에 없어 항상 제거된다.
+    iframe: [
+      ['src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}(\?[A-Za-z0-9_=&]*)?$/],
+      'title', 'width', 'height', 'loading', 'allowFullScreen',
+    ],
     source: ['src', 'type'],
     track: ['src', 'kind', 'srclang', 'label', 'default'],
   },
