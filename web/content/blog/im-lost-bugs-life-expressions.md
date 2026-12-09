@@ -5,10 +5,8 @@ category: "일상영어"
 tags: ["일상영어", "영어회화", "표현", "길찾기", "중학생영어"]
 date: "2026-12-09"
 published: true
-thumbnail: "/blog-images/im-lost-bugs-life-expressions/1.png"
+thumbnail: "https://i.ytimg.com/vi/yBH26u2-iq0/hqdefault.jpg"
 ---
-![A Bug's Life: 길을 잃었을 때 쓰는 표현 'I'm lost!'](/blog-images/im-lost-bugs-life-expressions/1.png)
-
 <iframe src="https://www.youtube-nocookie.com/embed/yBH26u2-iq0?start=25&end=31&rel=0" title="YouTube video" width="100%" height="315" loading="lazy" allowfullscreen></iframe>
 
 영상 출처: ["I'm Lost!" | A Bug's Life | Official Clip - Pixar](https://www.youtube.com/watch?v=yBH26u2-iq0)

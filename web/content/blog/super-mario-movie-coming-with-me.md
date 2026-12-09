@@ -5,13 +5,11 @@ category: "일상영어"
 tags: ["슈퍼마리오", "영어회화", "조건부제안", "영어표현", "학습팁"]
 date: "2026-12-09"
 published: true
-thumbnail: "/blog-images/super-mario-movie-coming-with-me/1.png"
+thumbnail: "https://i.ytimg.com/vi/yP-Qduvw9zY/hqdefault.jpg"
 ---
 <iframe src="https://www.youtube-nocookie.com/embed/yP-Qduvw9zY?start=0&end=4&rel=0" title="YouTube video" width="100%" height="315" loading="lazy" allowfullscreen></iframe>
 
 영상 출처: [The Super Mario Bros. Movie | Princess Peach Training Course Clip - Illumination](https://www.youtube.com/watch?v=yP-Qduvw9zY)
-
-![슈퍼 마리오 브라더스 무비 - 'coming with me'의 뜻](/blog-images/super-mario-movie-coming-with-me/1.png)
 
 ## 'If you can finish this, you're coming with me.'
 
