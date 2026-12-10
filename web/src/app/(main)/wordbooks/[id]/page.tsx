@@ -10,6 +10,7 @@ import { GPTMeaning, Wordbook, WordbookWord } from '@/types';
 import StudyMode from './_components/StudyMode';
 import QuizMode from './_components/QuizMode';
 import ExamMode from './_components/ExamMode';
+import WordOrderEditor from './_components/WordOrderEditor';
 
 type ViewMode = 'study' | 'quiz' | 'exam';
 
@@ -32,6 +33,7 @@ export default function WordbookDetailPage() {
   const [addingWords, setAddingWords] = useState(false);
   const [addWordsResult, setAddWordsResult] = useState<{ added: number; duplicate: number; error: number; errorWords: string[] } | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showOrderEditor, setShowOrderEditor] = useState(false);
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [updating, setUpdating] = useState(false);
@@ -207,6 +209,17 @@ export default function WordbookDetailPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
           </button>
+          {words.length > 1 && (
+            <button
+              onClick={() => setShowOrderEditor(true)}
+              className="rounded-xl p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+              title="단어 순서 바꾸기"
+            >
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+            </button>
+          )}
           <button
             onClick={handleEditOpen}
             className="rounded-xl p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
@@ -229,6 +242,15 @@ export default function WordbookDetailPage() {
           </button>
         </div>
       </div>
+
+      {showOrderEditor && (
+        <WordOrderEditor
+          wordbookId={id}
+          words={words}
+          onClose={() => setShowOrderEditor(false)}
+          onSaved={(ordered) => { setWords(ordered); setShowOrderEditor(false); }}
+        />
+      )}
 
       {showAddWords && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/40 px-4">

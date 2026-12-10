@@ -186,12 +186,13 @@ class WordbookService:
 
         source_words = db.query(WordbookWord).filter(
             WordbookWord.wordbook_id == source_wordbook.id
-        ).all()
+        ).order_by(WordbookWord.sort_order, WordbookWord.id).all()
 
-        for sw in source_words:
+        for position, sw in enumerate(source_words):
             db.add(WordbookWord(
                 wordbook_id=new_wordbook.id,
                 word_id=sw.word_id,
+                sort_order=position,
                 custom_pronunciation=sw.custom_pronunciation,
                 custom_difficulty=sw.custom_difficulty,
                 custom_note=sw.custom_note,
@@ -221,7 +222,7 @@ class WordbookService:
         """Get all words in a wordbook with word details"""
         wordbook_words = db.query(WordbookWord).filter(
             WordbookWord.wordbook_id == wordbook_id
-        ).all()
+        ).order_by(WordbookWord.sort_order, WordbookWord.id).all()
 
         # Attach word details
         for ww in wordbook_words:
@@ -249,10 +250,16 @@ class WordbookService:
         if existing:
             return existing
 
+        # New words go to the end of the wordbook
+        last_position = db.scalar(
+            select(sa_func.max(WordbookWord.sort_order)).where(WordbookWord.wordbook_id == wordbook_id)
+        )
+
         # Create new relationship
         wordbook_word = WordbookWord(
             wordbook_id=wordbook_id,
             word_id=word_create.word_id,
+            sort_order=0 if last_position is None else last_position + 1,
             custom_pronunciation=word_create.custom_pronunciation,
             custom_difficulty=word_create.custom_difficulty,
             custom_note=word_create.custom_note
@@ -262,6 +269,32 @@ class WordbookService:
         db.commit()
         db.refresh(wordbook_word)
         return wordbook_word
+
+    @staticmethod
+    def reorder_words(db: Session, wordbook_id: int, word_ids: List[int]) -> Optional[List[WordbookWord]]:
+        """Put `word_ids` first, in that order; words not listed keep their relative order after.
+
+        Returns None when the list has duplicates or a word that is not in this wordbook, so a
+        stale or tampered request changes nothing. Listing only some words is allowed (a word
+        added from another device meanwhile must not make the whole save fail).
+        """
+        if len(set(word_ids)) != len(word_ids):
+            return None
+        current = db.query(WordbookWord).filter(
+            WordbookWord.wordbook_id == wordbook_id
+        ).order_by(WordbookWord.sort_order, WordbookWord.id).all()
+        by_word_id = {ww.word_id: ww for ww in current}
+        if any(word_id not in by_word_id for word_id in word_ids):
+            return None
+
+        listed = set(word_ids)
+        ordered = [by_word_id[word_id] for word_id in word_ids] + [
+            ww for ww in current if ww.word_id not in listed
+        ]
+        for position, ww in enumerate(ordered):
+            ww.sort_order = position
+        db.commit()
+        return WordbookService.get_wordbook_words(db, wordbook_id)
 
     @staticmethod
     def update_wordbook_word(

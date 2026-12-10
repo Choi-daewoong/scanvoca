@@ -81,6 +81,7 @@ export interface WordbookWord {
   id: number;
   wordbook_id: number;
   word_id: number;
+  sort_order?: number;
   custom_pronunciation?: string;
   custom_difficulty?: number;
   custom_note?: string;
@@ -495,4 +496,82 @@ export interface DeckScanSentence {
 
 export interface DeckScanResponse {
   sentences: DeckScanSentence[];
+}
+
+// ---------- Podcast (shadowing) — 백엔드 app/schemas/podcast.py 와 필드명 일치(snake_case) ----------
+
+export type PodcastSpeaker = 'M' | 'F';
+
+export interface PodcastSpeakerInfo {
+  name: string;
+}
+
+export interface PodcastEpisodeSummary {
+  id: number;
+  slug: string;
+  title_ko: string;
+  title_en: string;
+  situation: string;
+  level: string;
+  summary_ko: string;
+  speakers: { M: PodcastSpeakerInfo; F: PodcastSpeakerInfo };
+  youtube_video_id: string | null;
+  published_at: string | null;
+  key_sentence_count: number;
+}
+
+export interface PodcastTurn {
+  idx: number;
+  speaker: PodcastSpeaker;
+  text_en: string;
+  text_ko: string;
+  audio_url: string | null;
+}
+
+export interface PodcastKeySentence {
+  id: number;
+  order: number;
+  turn_idx: number;
+  text_ko: string;
+  text_en: string;
+  spoken_note_ko: string | null;
+  tag: string | null;
+  audio_url: string | null;
+}
+
+export interface PodcastExpression {
+  expression: string;
+  meaning_ko: string;
+  example_en: string;
+}
+
+export interface PodcastEpisode extends PodcastEpisodeSummary {
+  turns: PodcastTurn[];
+  key_sentences: PodcastKeySentence[];
+  native_expressions: PodcastExpression[];
+  speaking_questions: string[];
+}
+
+export interface PodcastEpisodeAdminSummary extends PodcastEpisodeSummary {
+  status: 'draft' | 'published';
+  turn_count: number;
+  created_at: string;
+}
+
+export interface PodcastProgressItem {
+  key_sentence_id: number;
+  memorized: boolean;
+  shadow_count: number;
+}
+
+export interface PodcastProgressSyncItem {
+  key_sentence_id: number;
+  memorized?: boolean;
+  shadow_delta?: number;
+}
+
+export interface PodcastProgressSummaryItem {
+  slug: string;
+  memorized: number;
+  total: number;
 }

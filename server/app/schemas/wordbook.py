@@ -56,6 +56,11 @@ class WordbookReorderRequest(BaseModel):
     items: List[WordbookOrderItem]
 
 
+class WordbookWordReorderRequest(BaseModel):
+    """Schema for reordering the words inside one wordbook"""
+    word_ids: List[int] = Field(..., min_length=1, max_length=5000)
+
+
 class ShareCodeResponse(BaseModel):
     """Schema for share code response"""
     share_code: str
@@ -97,6 +102,7 @@ class WordbookWordResponse(WordbookWordBase):
     """Schema for wordbook-word response"""
     id: int
     wordbook_id: int
+    sort_order: int = 0
     custom_meanings: Optional[List[WordMeaning]] = None
     correct_count: int
     incorrect_count: int

@@ -39,6 +39,13 @@ export const wordbookService = {
     });
   },
 
+  async reorderWords(wordbookId: number, wordIds: number[]): Promise<WordbookWord[]> {
+    return apiFetch<WordbookWord[]>(`/api/v1/wordbooks/${wordbookId}/words/order`, {
+      method: 'PUT',
+      body: JSON.stringify({ word_ids: wordIds }),
+    });
+  },
+
   async addWordsBatch(wordbookId: number, words: string[]): Promise<WordbookWordBatchResponse> {
     return apiFetch<WordbookWordBatchResponse>(`/api/v1/wordbooks/${wordbookId}/words/batch`, {
       method: 'POST',

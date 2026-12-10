@@ -350,3 +350,106 @@ class TestWordbookPermissions:
         # 삭제되지 않았는지 확인
         still_exists = db_session.query(Wordbook).filter(Wordbook.id == wordbook.id).first()
         assert still_exists is not None
+
+
+class TestReorderWords:
+    """단어장 내 단어 순서 변경 테스트 (PUT /{id}/words/order)"""
+
+    def _setup(self, client, auth_headers, db_session, names=("apple", "banana", "cherry")):
+        wordbook = Wordbook(name="Order", user_id=1)
+        # user id of auth_headers is resolved through the API to avoid assuming it
+        me = client.get("/api/v1/auth/me", headers=auth_headers).json()
+        wordbook.user_id = me["id"]
+        db_session.add(wordbook)
+        db_session.commit()
+        db_session.refresh(wordbook)
+        words = []
+        for name in names:
+            word = Word(word=name, meanings=[{"partOfSpeech": "noun", "korean": name}], source="test")
+            db_session.add(word)
+            db_session.commit()
+            db_session.refresh(word)
+            res = client.post(
+                f"/api/v1/wordbooks/{wordbook.id}/words",
+                json={"word_id": word.id},
+                headers=auth_headers,
+            )
+            assert res.status_code == status.HTTP_201_CREATED
+            words.append(word)
+        return wordbook, words
+
+    def _listed(self, client, auth_headers, wordbook_id):
+        res = client.get(f"/api/v1/wordbooks/{wordbook_id}/words", headers=auth_headers)
+        assert res.status_code == status.HTTP_200_OK
+        return [w["word"]["word"] for w in res.json()]
+
+    def test_new_words_are_appended_in_order(self, client, auth_headers, db_session):
+        wordbook, _ = self._setup(client, auth_headers, db_session)
+        assert self._listed(client, auth_headers, wordbook.id) == ["apple", "banana", "cherry"]
+
+    def test_reorder_changes_listing(self, client, auth_headers, db_session):
+        wordbook, (apple, banana, cherry) = self._setup(client, auth_headers, db_session)
+        res = client.put(
+            f"/api/v1/wordbooks/{wordbook.id}/words/order",
+            json={"word_ids": [cherry.id, apple.id, banana.id]},
+            headers=auth_headers,
+        )
+        assert res.status_code == status.HTTP_200_OK
+        assert [w["word"]["word"] for w in res.json()] == ["cherry", "apple", "banana"]
+        assert self._listed(client, auth_headers, wordbook.id) == ["cherry", "apple", "banana"]
+
+    def test_partial_list_keeps_rest_after(self, client, auth_headers, db_session):
+        wordbook, (apple, banana, cherry) = self._setup(client, auth_headers, db_session)
+        res = client.put(
+            f"/api/v1/wordbooks/{wordbook.id}/words/order",
+            json={"word_ids": [cherry.id]},
+            headers=auth_headers,
+        )
+        assert res.status_code == status.HTTP_200_OK
+        assert self._listed(client, auth_headers, wordbook.id) == ["cherry", "apple", "banana"]
+
+    def test_word_added_after_reorder_goes_last(self, client, auth_headers, db_session):
+        wordbook, (apple, banana, cherry) = self._setup(client, auth_headers, db_session)
+        client.put(
+            f"/api/v1/wordbooks/{wordbook.id}/words/order",
+            json={"word_ids": [cherry.id, banana.id, apple.id]},
+            headers=auth_headers,
+        )
+        durian = Word(word="durian", meanings=[{"partOfSpeech": "noun", "korean": "두리안"}], source="test")
+        db_session.add(durian)
+        db_session.commit()
+        db_session.refresh(durian)
+        client.post(
+            f"/api/v1/wordbooks/{wordbook.id}/words", json={"word_id": durian.id}, headers=auth_headers
+        )
+        assert self._listed(client, auth_headers, wordbook.id) == ["cherry", "banana", "apple", "durian"]
+
+    def test_rejects_duplicates_and_foreign_words(self, client, auth_headers, db_session):
+        wordbook, (apple, banana, cherry) = self._setup(client, auth_headers, db_session)
+        stranger = Word(word="zebra", meanings=[{"partOfSpeech": "noun", "korean": "얼룩말"}], source="test")
+        db_session.add(stranger)
+        db_session.commit()
+        db_session.refresh(stranger)
+        url = f"/api/v1/wordbooks/{wordbook.id}/words/order"
+        assert client.put(url, json={"word_ids": [apple.id, apple.id]}, headers=auth_headers).status_code == 400
+        assert client.put(url, json={"word_ids": [stranger.id]}, headers=auth_headers).status_code == 400
+        assert client.put(url, json={"word_ids": []}, headers=auth_headers).status_code == 422
+        assert self._listed(client, auth_headers, wordbook.id) == ["apple", "banana", "cherry"]
+
+    def test_requires_auth_and_ownership(self, client, auth_headers, auth_headers_2, db_session):
+        wordbook, (apple, _, _) = self._setup(client, auth_headers, db_session)
+        url = f"/api/v1/wordbooks/{wordbook.id}/words/order"
+        assert client.put(url, json={"word_ids": [apple.id]}).status_code in (401, 403)
+        assert client.put(url, json={"word_ids": [apple.id]}, headers=auth_headers_2).status_code == 404
+
+    def test_import_keeps_source_order(self, client, auth_headers, auth_headers_2, db_session):
+        wordbook, (apple, banana, cherry) = self._setup(client, auth_headers, db_session)
+        client.put(
+            f"/api/v1/wordbooks/{wordbook.id}/words/order",
+            json={"word_ids": [cherry.id, banana.id, apple.id]},
+            headers=auth_headers,
+        )
+        code = client.post(f"/api/v1/wordbooks/{wordbook.id}/share", headers=auth_headers).json()["share_code"]
+        imported = client.post(f"/api/v1/wordbooks/shared/{code}/import", headers=auth_headers_2)
+        assert imported.status_code == status.HTTP_201_CREATED
+        assert self._listed(client, auth_headers_2, imported.json()["id"]) == ["cherry", "banana", "apple"]

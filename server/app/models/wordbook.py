@@ -67,6 +67,9 @@ class WordbookWord(Base):
     custom_note: Mapped[str] = mapped_column(Text, nullable=True)
     custom_meanings: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
 
+    # Position inside the wordbook (0-based). Words list in (sort_order, id) order.
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+
     # Study progress
     correct_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     incorrect_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

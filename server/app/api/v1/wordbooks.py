@@ -19,7 +19,8 @@ from app.schemas.wordbook import (
     ShareCodeResponse,
     SharedWordbookPreview,
     FolderCreate,
-    WordbookReorderRequest
+    WordbookReorderRequest,
+    WordbookWordReorderRequest
 )
 from app.services.wordbook_service import WordbookService
 from app.services.word_service import WordService
@@ -278,6 +279,34 @@ async def get_wordbook_words(
         )
 
     words = WordbookService.get_wordbook_words(db, wordbook_id)
+    return words
+
+
+@router.put("/{wordbook_id}/words/order", response_model=List[WordbookWordResponse])
+async def reorder_wordbook_words(
+    wordbook_id: int,
+    data: WordbookWordReorderRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Reorder the words of a wordbook
+
+    - **word_ids**: word ids in the desired order. Unlisted words keep their order after them.
+    """
+    wordbook = WordbookService.get_wordbook(db, wordbook_id, current_user.id)
+    if not wordbook:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Wordbook not found"
+        )
+
+    words = WordbookService.reorder_words(db, wordbook_id, data.word_ids)
+    if words is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid word order"
+        )
     return words
 
 
